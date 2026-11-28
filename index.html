@@ -96,7 +96,7 @@ header p{margin:0;color:var(--mut);font-size:13px}
 <div class="toast" id="toast" role="status"></div>
 <script>
 // ===== الف) ثابت‌ها و وضعیت برنامه =====
-var CATS=["بار","آشپزخانه","پرسنل"],WKEY="cafe-stock-waste-v1";
+var CATS=["بار","آشپزخانه","پرسنل","فروشی"],wcat="",WKEY="cafe-stock-waste-v1";
 var KEY="cafe-stock-v1",LKEY="cafe-stock-log-v1",tab="stock",adding=false;
 var L={order:"سفارش بده",low:"رو به اتمام",ok:"کافیه"};
 var UNITS=[["وزن",["کیلوگرم","گرم"]],["حجم",["لیتر","میلی‌لیتر"]],["شمارشی",["عدد","بسته","جعبه","باکس","کارتن","بطری"]]],delId=null;
@@ -112,7 +112,7 @@ function catOf(v){return CATS.indexOf(v)>=0?v:""}
 function cl(n){n=Number(n);return isFinite(n)?Math.min(Math.max(n,0),1e9):0}
 function cleanItems(a){var seen=Object.create(null);return (Array.isArray(a)?a:[]).filter(function(i){if(!i||typeof i.id!=="string"||typeof i.name!=="string"||seen[i.id])return false;seen[i.id]=1;return true}).map(function(i){var u=String(i.unit||"عدد").slice(0,20);return {id:i.id.slice(0,30),name:i.name.slice(0,60),unit:u==="کیلو"?"کیلوگرم":u,qty:cl(i.qty),min:cl(i.min),cat:catOf(i.cat)}})}
 function cleanLog(a){return (Array.isArray(a)?a:[]).filter(function(r){return r&&typeof r.id==="string"&&isFinite(r.t)&&isFinite(r.d)}).map(function(r){return {id:r.id,t:+r.t,d:+r.d}}).sort(function(a,b){return a.t-b.t})}
-function cleanWaste(a){return (Array.isArray(a)?a:[]).filter(function(r){return r&&typeof r.id==="string"&&r.t!=null&&r.e!=null&&r.s!=null&&r.g!=null&&isFinite(r.t)&&isFinite(r.e)&&isFinite(r.s)&&isFinite(r.g)&&+r.e>0&&+r.g>0}).map(function(r){return {id:r.id,t:+r.t,e:cl(r.e),s:cl(r.s),g:cl(r.g)}}).sort(function(a,b){return a.t-b.t}).slice(-5000)}
+function cleanWaste(a){return (Array.isArray(a)?a:[]).filter(function(r){return r&&typeof r.id==="string"&&r.t!=null&&r.e!=null&&r.s!=null&&r.g!=null&&isFinite(r.t)&&isFinite(r.e)&&isFinite(r.s)&&isFinite(r.g)&&+r.e>0&&+r.g>=0}).map(function(r){return {id:r.id,t:+r.t,e:cl(r.e),s:cl(r.s),g:cl(r.g)}}).sort(function(a,b){return a.t-b.t}).slice(-5000)}
 var coll;try{coll=new Intl.Collator("fa",{numeric:true,sensitivity:"base"})}catch(e){coll={compare:function(x,y){return x<y?-1:x>y?1:0}}}
 function fixY(s){return String(s).replace(/ي/g,"ی").replace(/ك/g,"ک")}
 function sortList(a){return a.sort(function(x,y){return coll.compare(fixY(x.name),fixY(y.name))})}
@@ -171,22 +171,22 @@ function fg(g){g=rd(g);return g>=1000?fa(rd(g/1000))+" کیلوگرم":fa(g)+" �
 function wOf(r){var w=r.e-r.s;return w>0?w:0}
 function lastW(id){for(var k=wl.length-1;k>=0;k--)if(wl[k].id===id)return wl[k];return null}
 function renderWaste(){
-  var cur=jp(Date.now()),h='<div class="meta" style="margin-bottom:10px">برای هر کالا بنویس چند پرس باید می‌داد، چند پرس دادی و هر پرس چند گرم بود. ضایعات = (باید می‌داد − دادی) × گرم هر پرس</div>';
-  var agg=Object.create(null),tot=0;
-  wl.forEach(function(r){var j=jp(r.t);if(j.y!==cur.y||j.m!==cur.m||!find(r.id))return;var w=wOf(r)*r.g;agg[r.id]=(agg[r.id]||0)+w;tot+=w});
-  var ks=Object.keys(agg).filter(function(k){return agg[k]>0}).sort(function(a,b){return agg[b]-agg[a]});
+  var cur=jp(Date.now()),h='<div class="meta" style="margin-bottom:10px">برای هر کالا بنویس چند تا باید می‌داد، چند تا دادی و هر کدوم چند گرم بود. ضایعات = (باید می‌داد − دادی) × گرم هر واحد. اگه کالا وزن نداره (مثل بطری آب) گرم رو خالی بذار تا فقط تعداد حساب بشه. کالاهایی که «فروشی» باشن (مثل آب معدنی و نوشابه) اینجا نمی‌آن.</div><div class="tabs">'+["","بار","آشپزخانه","پرسنل"].map(function(c){return '<button data-a="wc" data-c="'+c+'" class="'+(wcat===c?"on":"")+'">'+(c||"همه")+'</button>'}).join("")+'</div>';
+  var agg=Object.create(null),aggC=Object.create(null),tot=0;
+  wl.forEach(function(r){var j=jp(r.t);var it0=find(r.id);if(j.y!==cur.y||j.m!==cur.m||!it0||it0.cat==="فروشی"||(wcat&&it0.cat!==wcat))return;var w=wOf(r);if(r.g>0){agg[r.id]=(agg[r.id]||0)+w*r.g;tot+=w*r.g}else aggC[r.id]=(aggC[r.id]||0)+w});
+  var ks=Object.keys(agg).concat(Object.keys(aggC).filter(function(k){return !(k in agg)})).filter(function(k){return (agg[k]||0)>0||(aggC[k]||0)>0}).sort(function(a,b){return (agg[b]||0)-(agg[a]||0)});
   if(ks.length){h+='<div class="add" style="border-style:solid"><div class="name">ضایعات '+MN[cur.m-1]+' '+fn(cur.y)+'</div><div class="mv">';
-    ks.forEach(function(k){h+='<div><span>'+esc(find(k).name)+'</span><span class="out">'+fg(agg[k])+'</span></div>'});
-    h+='<div><b>جمع</b><b class="out">'+fg(tot)+'</b></div></div></div>'}
-  var list=shown();
+    ks.forEach(function(k){var pt=[];if(agg[k]>0)pt.push(fg(agg[k]));if(aggC[k]>0)pt.push(fa(rd(aggC[k]))+" تا");h+='<div><span>'+esc(find(k).name)+'</span><span class="out">'+pt.join(" + ")+'</span></div>'});
+    if(tot>0)h+='<div><b>جمع وزن</b><b class="out">'+fg(tot)+'</b></div>';h+='</div></div>'}
+  var list=shown().filter(function(i){return i.cat!=="فروشی"&&(!wcat||i.cat===wcat)});
   if(!items.length)h+='<div class="empty">هنوز کالایی ثبت نشده. از دکمهٔ ⚙ کالا اضافه کن.</div>';
-  else if(!list.length)h+='<div class="empty">کالایی با این نام پیدا نشد.</div>';
+  else if(!list.length)h+='<div class="empty">'+(q?"کالایی با این نام پیدا نشد.":"کالایی در این بخش نیست. دسته‌بندی کالاها رو از دکمهٔ ⚙ مشخص کن.")+'</div>';
   list.forEach(function(i){var l=lastW(i.id),id=esc(i.id);
-    h+='<div class="row" style="border-inline-start-color:var(--line)"><div class="name">'+esc(i.name)+'</div><div class="edit" style="grid-template-columns:1fr 1fr 1fr"><div><label>باید می‌داد (پرس)</label><input id="we_'+id+'" inputmode="decimal" value="'+(l?fa(l.e).replace(/٬/g,""):"")+'"></div><div><label>دادم (پرس)</label><input id="ws_'+id+'" inputmode="decimal"></div><div><label>گرم هر پرس</label><input id="wg_'+id+'" inputmode="decimal" value="'+(l?fa(l.g).replace(/٬/g,""):"")+'"></div></div><button class="btn" style="width:100%;margin-top:10px" data-a="wst" data-id="'+id+'">محاسبه ضایعات</button>';
+    h+='<div class="row" style="border-inline-start-color:var(--line)"><div class="name">'+esc(i.name)+'</div><div class="edit" style="grid-template-columns:1fr 1fr 1fr"><div><label>باید می‌داد (تعداد)</label><input id="we_'+id+'" inputmode="decimal" value="'+(l?fa(l.e).replace(/٬/g,""):"")+'"></div><div><label>دادم (تعداد)</label><input id="ws_'+id+'" inputmode="decimal"></div><div><label>گرم هر واحد (اختیاری)</label><input id="wg_'+id+'" inputmode="decimal" value="'+(l?fa(l.g).replace(/٬/g,""):"")+'"></div></div><button class="btn" style="width:100%;margin-top:10px" data-a="wst" data-id="'+id+'">محاسبه ضایعات</button>';
     if(l){var w=l.e-l.s;
-      h+='<div class="meta" style="margin-top:10px">آخرین محاسبه ('+fd(l.t)+'): باید '+fa(l.e)+' پرس می‌داد، '+fa(l.s)+' پرس دادی، هر پرس '+fa(l.g)+' گرم</div>';
-      if(w>0)h+='<div class="sg"><div><b style="color:var(--brand)">'+fa(rd(w))+'</b><span>پرس ضایعات</span></div><div><b>'+fg(w*l.g)+'</b><span>وزن ضایعات</span></div><div><b>'+fa(rd(w/l.e*100))+'٪</b><span>از کل</span></div></div>';
-      else h+='<div class="meta" style="margin-top:6px;color:var(--ok)">ضایعاتی نیست'+(w<0?' (به اندازهٔ '+fa(rd(-w))+' پرس بیشتر از انتظار دادی)':'')+'</div>'}
+      h+='<div class="meta" style="margin-top:10px">آخرین محاسبه ('+fd(l.t)+'): باید '+fa(l.e)+' تا می‌داد، '+fa(l.s)+' تا دادی'+(l.g>0?'، هر واحد '+fa(l.g)+' گرم':'')+'</div>';
+      if(w>0)h+='<div class="sg"><div><b style="color:var(--brand)">'+fa(rd(w))+'</b><span>تعداد ضایعات</span></div><div><b>'+(l.g>0?fg(w*l.g):'—')+'</b><span>وزن ضایعات</span></div><div><b>'+fa(rd(w/l.e*100))+'٪</b><span>از کل</span></div></div>';
+      else h+='<div class="meta" style="margin-top:6px;color:var(--ok)">ضایعاتی نیست'+(w<0?' (به اندازهٔ '+fa(rd(-w))+' تا بیشتر از انتظار دادی)':'')+'</div>'}
     h+='</div>'});
   document.getElementById("app").innerHTML=h}
 function renderEntry(){
@@ -195,7 +195,7 @@ function renderEntry(){
   if(!items.length)h+='<div class="empty">هنوز کالایی ثبت نشده. از دکمهٔ ⚙ کالا اضافه کن.</div>';
   else if(!list.length)h+='<div class="empty">کالایی با این نام پیدا نشد.</div>';
   list.forEach(function(i){var u=esc(i.unit);
-    h+='<div class="row" style="border-inline-start-color:'+(buy?'var(--ok)':'var(--brand)')+'"><div class="name">'+esc(i.name)+'</div><div class="meta">موجودی: '+fa(i.qty)+' '+u+'</div><div class="ctl"><input id="e_'+esc(i.id)+'" aria-label="مقدار" inputmode="decimal" placeholder="مقدار ('+u+')"><button class="go" data-a="ent" data-id="'+esc(i.id)+'">'+(buy?'ثبت خرید':'ثبت مصرف')+'</button></div></div>'});
+    h+='<div class="row" style="border-inline-start-color:'+(buy?'var(--ok)':'var(--brand)')+'"><div class="name">'+esc(i.name)+'</div><div class="meta">موجودی: '+fa(i.qty)+' '+u+'</div><div class="ctl"><input id="e_'+esc(i.id)+'" aria-label="مقدار" inputmode="decimal" placeholder="مقدار ('+u+')"><button class="go" data-a="ent" data-id="'+esc(i.id)+'">'+(buy?'ثبت خرید':(i.cat==='فروشی'?'ثبت فروش':'ثبت مصرف'))+'</button></div></div>'});
   var rec=log.filter(function(r){return buy?r.d>0:r.d<0}).slice(-8).reverse();
   if(rec.length){h+='<div class="name" style="margin-top:14px">آخرین '+(buy?'خریدها':'مصرف‌ها')+'</div><div class="mv">';
     rec.forEach(function(r){var it=find(r.id);if(!it)return;h+='<div><span>'+fd(r.t)+' – '+esc(it.name)+'</span><span class="'+(buy?'in':'out')+'">'+(buy?'+':'−')+fa(rd(Math.abs(r.d)))+' '+esc(it.unit)+'</span></div>'});h+='</div>'}
@@ -275,8 +275,8 @@ async function exportXls(){
     var ws2=XLSX.utils.aoa_to_sheet(r2);ws2["!cols"]=[{wch:22},{wch:10},{wch:12},{wch:12},{wch:14},{wch:14},{wch:22}];ws2["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws2,"مصرف ماه");
     var r3=[["تاریخ","نام قلم","واحد","نوع","مقدار"]];log.slice().reverse().forEach(function(r){var it=find(r.id);if(it)r3.push([fd(r.t),it.name,it.unit,r.d>0?"ورود":"خروج",rd(Math.abs(r.d))])});
     var ws3=XLSX.utils.aoa_to_sheet(r3);ws3["!cols"]=[{wch:14},{wch:22},{wch:10},{wch:10},{wch:10}];ws3["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws3,"حرکات");
-    var r5=[["تاریخ","نام قلم","باید می‌داد (پرس)","دادم (پرس)","گرم هر پرس","ضایعات (پرس)","ضایعات (گرم)","درصد ضایعات"]];
-    wl.slice().reverse().forEach(function(r){var it=find(r.id);if(!it)return;var w=wOf(r);r5.push([fd(r.t),it.name,r.e,r.s,r.g,rd(w),rd(w*r.g),rd(w/r.e*100)])});
+    var r5=[["تاریخ","نام قلم","باید می‌داد (تعداد)","دادم (تعداد)","گرم هر واحد","ضایعات (تعداد)","ضایعات (گرم)","درصد ضایعات"]];
+    wl.slice().reverse().forEach(function(r){var it=find(r.id);if(!it||it.cat==="فروشی")return;var w=wOf(r);r5.push([fd(r.t),it.name,r.e,r.s,r.g>0?r.g:"",rd(w),r.g>0?rd(w*r.g):"",rd(w/r.e*100)])});
     var ws5=XLSX.utils.aoa_to_sheet(r5);ws5["!cols"]=[{wch:14},{wch:22},{wch:16},{wch:14},{wch:12},{wch:14},{wch:14},{wch:12}];ws5["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws5,"ضایعات");
     var r4=[["type","id","name","unit","qty","min","t","d","cat","exp","served","gram"]];items.forEach(function(i){r4.push(["item",i.id,i.name,i.unit,i.qty,i.min,"","",i.cat||""])});log.forEach(function(r){r4.push(["log",r.id,"","","","",r.t,r.d])});wl.forEach(function(r){r4.push(["waste",r.id,"","","","",r.t,"","",r.e,r.s,r.g])});
     var ws4=XLSX.utils.aoa_to_sheet(r4);ws4["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws4,"backup");
@@ -321,11 +321,11 @@ document.getElementById("app").addEventListener("click",function(e){
     else{if(v>it0.qty){toast("مصرف از موجودی بیشتره (موجودی: "+fa(it0.qty)+")");return}dd=-v}
     it0.qty=rd(old+dd);
     if(!save()){it0.qty=old;render();return}
-    addLog(id,dd);toast(dd>0?"خرید ثبت شد":"مصرف ثبت شد");render();return}
+    addLog(id,dd);toast(dd>0?"خرید ثبت شد":(it0.cat==="فروشی"?"فروش ثبت شد":"مصرف ثبت شد"));render();return}
+  if(a==="wc"){wcat=b.getAttribute("data-c")||"";render();return}
   if(a==="wst"){var ex=num(gv("we_"+id)),sv=num(gv("ws_"+id)),gr=num(gv("wg_"+id));
-    if(ex<=0){toast("بنویس چند پرس باید می‌داد");return}
-    if(!gv("ws_"+id).trim()){toast("تعداد پرس داده‌شده رو بنویس");return}
-    if(gr<=0){toast("گرم هر پرس رو بنویس");return}
+    if(ex<=0){toast("بنویس چند تا باید می‌داد");return}
+    if(!gv("ws_"+id).trim()){toast("تعداد داده‌شده رو بنویس");return}
     wl.push({id:id,t:Date.now(),e:ex,s:sv,g:gr});if(wl.length>5000)wl=wl.slice(-5000);
     if(!put(WKEY,JSON.stringify(wl))){wl.pop();render();return}
     toast("محاسبه شد");render();return}
