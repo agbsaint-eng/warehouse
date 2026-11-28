@@ -2,13 +2,11 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>انبار</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="انبار">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -16,7 +14,8 @@
 :root{--bg:#fff7f4;--ink:#231f20;--brand:#ef492c;--card:#ffffff;--line:#f0dcd5;--mut:#7a6b66;--warn:#c47f00;--ok:#2f8f5b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#231f20;--ink:#fff7f4;--card:#2e2829;--line:#443b3c;--mut:#b9aaa5;--warn:#f0b43a;--ok:#4fc58a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#231f20;--ink:#fff7f4;--card:#2e2829;--line:#443b3c;--mut:#b9aaa5;--warn:#f0b43a;--ok:#4fc58a;color-scheme:dark}
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn",Tahoma,sans-serif}
 body{max-width:640px;margin:0 auto;padding:16px 14px 40px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
@@ -296,6 +295,7 @@ document.getElementById("t3").onclick=function(){go("use")};
 document.getElementById("t4").onclick=function(){go("stats")};
 document.getElementById("gear").onclick=function(){go(tab==="admin"?"stock":"admin")};
 document.addEventListener("visibilitychange",function(){if(!document.hidden)setDate()});
+["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()})});
 render();
 </script>
 </body>
