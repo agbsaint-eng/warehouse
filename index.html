@@ -36,6 +36,7 @@ header p{margin:0;color:var(--mut);font-size:13px}
 .srch button[hidden]{display:none}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.tabs button{font-size:14px;padding-inline:2px;min-width:0}
 .tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;border-inline-start:6px solid var(--ok)}
 .row.order{border-inline-start-color:var(--brand)}
@@ -89,12 +90,13 @@ header p{margin:0;color:var(--mut);font-size:13px}
 <div><h1>انبار</h1><p id="dt"></p></div><button class="gear" id="gear" aria-label="تنظیمات">⚙</button>
 </header>
 <div class="stats" id="stats"></div>
-<div class="tabs"><button id="t1">موجودی</button><button id="t2">خرید</button><button id="t3">مصرف</button><button id="t4">آمار</button></div>
+<div class="tabs"><button id="t1">موجودی</button><button id="t2">خرید</button><button id="t3">مصرف</button><button id="t4">آمار</button><button id="t5">ضایعات</button></div>
 <div class="srch" id="srch"><input id="q" type="search" placeholder="جستجوی کالا…" aria-label="جستجوی کالا" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="qx" aria-label="پاک کردن جستجو" hidden>×</button></div>
 <div id="app"></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 // ===== الف) ثابت‌ها و وضعیت برنامه =====
+var CATS=["بار","آشپزخانه","پرسنل"],WKEY="cafe-stock-waste-v1";
 var KEY="cafe-stock-v1",LKEY="cafe-stock-log-v1",tab="stock",adding=false;
 var L={order:"سفارش بده",low:"رو به اتمام",ok:"کافیه"};
 var UNITS=[["وزن",["کیلوگرم","گرم"]],["حجم",["لیتر","میلی‌لیتر"]],["شمارشی",["عدد","بسته","جعبه","باکس","کارتن","بطری"]]],delId=null;
@@ -106,9 +108,11 @@ var pend=null;
 var SEED={"items":[{"id":"n1795870117179","name":"شیر","unit":"عدد","qty":23,"min":0},{"id":"n1795870066743","name":"جارو","unit":"عدد","qty":1,"min":0},{"id":"n1795870029926","name":"شلنگ قلیون صد عددی","unit":"بسته","qty":0,"min":0},{"id":"n1795869988576","name":"وایتکس","unit":"عدد","qty":1,"min":0},{"id":"n1795869882163","name":"کلاه بکبار مصرف","unit":"بسته","qty":4,"min":0},{"id":"n1795869771526","name":"مایع دستشویی ۲۰ کیلویی","unit":"بسته","qty":1,"min":0},{"id":"n1795869743687","name":"مایع دست شویی ۳۶۰۰","unit":"عدد","qty":1,"min":0},{"id":"n1795869695500","name":"مایع ظرف شویی","unit":"بسته","qty":4,"min":0},{"id":"n1795869630965","name":"سس خردل","unit":"عدد","qty":1,"min":0},{"id":"n1795869619042","name":"سس مایونز","unit":"عدد","qty":0,"min":0},{"id":"n1795869594947","name":"سس کچاپ","unit":"عدد","qty":0,"min":0},{"id":"n1795869586257","name":"اسکاچ","unit":"عدد","qty":8,"min":0},{"id":"n1795869561554","name":"دستمال حوله کوچیک","unit":"بسته","qty":16,"min":0},{"id":"n1795869537400","name":"دستمال کاغذی","unit":"بسته","qty":1,"min":0},{"id":"n1795869495831","name":"دستمال حوله‌ای بزرگ","unit":"عدد","qty":5,"min":0},{"id":"n1795869456909","name":"دستمال کوکتل","unit":"بسته","qty":6,"min":0},{"id":"n1795869429456","name":"نبات","unit":"کارتن","qty":0,"min":0},{"id":"n1795869365169","name":"دمنوش بهار نارنج","unit":"بسته","qty":1,"min":0},{"id":"n1795869332025","name":"قند","unit":"کیلوگرم","qty":0,"min":0},{"id":"n1795869324320","name":"قند","unit":"بسته","qty":0,"min":0},{"id":"n1795868496617","name":"قوطی سون‌اپ","unit":"باکس","qty":2,"min":0},{"id":"n1795868131890","name":"شکر","unit":"بسته","qty":3,"min":0},{"id":"n1795868105329","name":"زنجبیل ۹۰۰ گرمی","unit":"بسته","qty":1,"min":0},{"id":"n1795868083614","name":"لوبیا چیتی ۹۰۰ گرمی","unit":"بسته","qty":1,"min":0},{"id":"n1795868036938","name":"سویا","unit":"بسته","qty":21,"min":0},{"id":"n1795868026348","name":"برنج ایرانی( کیسه )","unit":"عدد","qty":2,"min":0},{"id":"n1795867995284","name":"کیسه برنج فجر","unit":"عدد","qty":0,"min":0},{"id":"n1795867947845","name":"کنسرو نخود","unit":"عدد","qty":8,"min":0},{"id":"n1795867936656","name":"کنسرو لوبیا","unit":"عدد","qty":23,"min":0},{"id":"n1795867918955","name":"زیتون اسلایسی حلب","unit":"بسته","qty":0,"min":0},{"id":"n1795867878479","name":"سس بالزامیک","unit":"بطری","qty":1,"min":0},{"id":"n1795867862898","name":"سس سیر","unit":"عدد","qty":0,"min":0},{"id":"n1795867850773","name":"خمیر فوری","unit":"بسته","qty":6,"min":0},{"id":"n1795867824155","name":"ماکارانی پنه","unit":"بسته","qty":15,"min":0},{"id":"n1795867802762","name":"ماکارانی","unit":"بسته","qty":11,"min":0},{"id":"n1795867791305","name":"تخم مرغ ۳۰ عدد","unit":"بسته","qty":0,"min":0},{"id":"n1795867757434","name":"روغن زیتون","unit":"بطری","qty":5,"min":0},{"id":"n1795867724829","name":"روغن ساده","unit":"بطری","qty":5,"min":0},{"id":"n1795867625187","name":"روغن لایت","unit":"بطری","qty":4,"min":0},{"id":"n1795867602972","name":"نمک","unit":"بسته","qty":4,"min":0},{"id":"n1795867589991","name":"مربا تک نفره بسته ۸۰ عددی","unit":"بسته","qty":8,"min":0},{"id":"n1795867518343","name":"عرق بهار نارنج","unit":"بطری","qty":0,"min":0},{"id":"n1795867499680","name":"عرق نعنا","unit":"بطری","qty":0,"min":0},{"id":"n1795867481732","name":"گلاب","unit":"بطری","qty":1,"min":0},{"id":"n1795867453491","name":"گل محمدی","unit":"گرم","qty":200,"min":0},{"id":"n1795867438912","name":"چایی کرک","unit":"بسته","qty":2,"min":0},{"id":"n1795867423663","name":"چایی به لیمو ۱۸۰ گرمی","unit":"بسته","qty":1,"min":0},{"id":"n1795867370764","name":"چای ترش ۱۸۰ گرمی","unit":"بسته","qty":4,"min":0},{"id":"n1795867359433","name":"سس کارامل","unit":"عدد","qty":2,"min":0},{"id":"n1795867177470","name":"عسل","unit":"عدد","qty":0,"min":0},{"id":"n1795867157841","name":"مربای هویج بزرگ","unit":"عدد","qty":1,"min":0},{"id":"n1795867145350","name":"مربای توت فرنگی","unit":"عدد","qty":5,"min":0},{"id":"n1795867128596","name":"کرم بیسکویت","unit":"عدد","qty":0,"min":0},{"id":"n1795867114065","name":"شکلات صبحانه","unit":"عدد","qty":5,"min":0},{"id":"n1795867089966","name":"چای ماسالا","unit":"بسته","qty":1,"min":0},{"id":"n1795867079693","name":"عرق بیدمشک","unit":"بطری","qty":2,"min":0},{"id":"n1795867068116","name":"سیروب بلوکارسائو","unit":"عدد","qty":1,"min":0},{"id":"n1795867047399","name":"سیروب فندق","unit":"عدد","qty":1,"min":0},{"id":"n1795867036223","name":"سیروب کرن بری","unit":"عدد","qty":1,"min":0},{"id":"n1795867015470","name":"عرق رازیانه","unit":"بطری","qty":1,"min":0},{"id":"n1795867003661","name":"عرق زیره سیاه","unit":"بطری","qty":1,"min":0},{"id":"n1795866988067","name":"آب انبه","unit":"عدد","qty":5,"min":0},{"id":"n1795866971072","name":"آب هلو","unit":"عدد","qty":2,"min":0},{"id":"n1795866961661","name":"آب انار","unit":"عدد","qty":4,"min":0},{"id":"n1795866913110","name":"آب الوورا","unit":"عدد","qty":1,"min":0},{"id":"n1795866873013","name":"دوغ آبعلی","unit":"باکس","qty":1,"min":0},{"id":"n1795866861600","name":"زمزم زرد","unit":"باکس","qty":1,"min":0},{"id":"n1795866840152","name":"زمزم مشکی","unit":"باکس","qty":13,"min":0},{"id":"n1795866828074","name":"قوطی میراندا","unit":"باکس","qty":1,"min":0},{"id":"n1795866784653","name":"قوطی کوکا","unit":"باکس","qty":2,"min":0},{"id":"n1795866772083","name":"آب سودا","unit":"بطری","qty":14,"min":0},{"id":"n1795866750888","name":"آب اسپرسو","unit":"باکس","qty":90,"min":0},{"id":"n1795866734476","name":"آب معدنی","unit":"باکس","qty":15,"min":0}],"log":[{"id":"n1795866734476","t":1795868191844,"d":15},{"id":"n1795866750888","t":1795868429778,"d":90},{"id":"n1795866772083","t":1795868449511,"d":14},{"id":"n1795866784653","t":1795868461038,"d":2},{"id":"n1795866828074","t":1795868466376,"d":1},{"id":"n1795866840152","t":1795868516749,"d":13},{"id":"n1795866861600","t":1795868521486,"d":1},{"id":"n1795866873013","t":1795868529041,"d":1},{"id":"n1795866913110","t":1795868569491,"d":1},{"id":"n1795866961661","t":1795868592972,"d":4},{"id":"n1795866971072","t":1795868601480,"d":2},{"id":"n1795866988067","t":1795868608667,"d":5},{"id":"n1795867003661","t":1795868657109,"d":1},{"id":"n1795867015470","t":1795868659819,"d":1},{"id":"n1795867036223","t":1795868676100,"d":1},{"id":"n1795867047399","t":1795868678604,"d":1},{"id":"n1795867068116","t":1795868682539,"d":1},{"id":"n1795867079693","t":1795868687478,"d":2},{"id":"n1795867089966","t":1795868697965,"d":1},{"id":"n1795867114065","t":1795868706206,"d":5},{"id":"n1795867145350","t":1795868733911,"d":5},{"id":"n1795867157841","t":1795868737163,"d":1},{"id":"n1795867359433","t":1795868745855,"d":2},{"id":"n1795867370764","t":1795868770173,"d":4},{"id":"n1795867423663","t":1795868778433,"d":1},{"id":"n1795867438912","t":1795868782917,"d":2},{"id":"n1795867453491","t":1795868794778,"d":200},{"id":"n1795867589991","t":1795868841429,"d":8},{"id":"n1795867602972","t":1795868864567,"d":4},{"id":"n1795867625187","t":1795868878212,"d":4},{"id":"n1795867724829","t":1795868889961,"d":5},{"id":"n1795867757434","t":1795868897465,"d":5},{"id":"n1795867802762","t":1795868969494,"d":11},{"id":"n1795867824155","t":1795868994935,"d":15},{"id":"n1795867850773","t":1795869004442,"d":6},{"id":"n1795867878479","t":1795869073420,"d":1},{"id":"n1795867936656","t":1795869186710,"d":23},{"id":"n1795867947845","t":1795869193932,"d":8},{"id":"n1795868026348","t":1795869238449,"d":2},{"id":"n1795868036938","t":1795869276237,"d":21},{"id":"n1795868083614","t":1795869281994,"d":1},{"id":"n1795868105329","t":1795869291967,"d":1},{"id":"n1795868131890","t":1795869297352,"d":3},{"id":"n1795867481732","t":1795869400512,"d":1},{"id":"n1795869695500","t":1795869956720,"d":4}]};
 function put(k,v){try{localStorage.setItem(k,v);return true}catch(e){toast("ذخیره نشد؛ حافظهٔ مرورگر پر یا بسته است");return false}}
 function read(k){try{var s=localStorage.getItem(k);return s?JSON.parse(s):null}catch(e){return null}}
+function catOf(v){return CATS.indexOf(v)>=0?v:""}
 function cl(n){n=Number(n);return isFinite(n)?Math.min(Math.max(n,0),1e9):0}
-function cleanItems(a){var seen=Object.create(null);return (Array.isArray(a)?a:[]).filter(function(i){if(!i||typeof i.id!=="string"||typeof i.name!=="string"||seen[i.id])return false;seen[i.id]=1;return true}).map(function(i){var u=String(i.unit||"عدد").slice(0,20);return {id:i.id.slice(0,30),name:i.name.slice(0,60),unit:u==="کیلو"?"کیلوگرم":u,qty:cl(i.qty),min:cl(i.min)}})}
+function cleanItems(a){var seen=Object.create(null);return (Array.isArray(a)?a:[]).filter(function(i){if(!i||typeof i.id!=="string"||typeof i.name!=="string"||seen[i.id])return false;seen[i.id]=1;return true}).map(function(i){var u=String(i.unit||"عدد").slice(0,20);return {id:i.id.slice(0,30),name:i.name.slice(0,60),unit:u==="کیلو"?"کیلوگرم":u,qty:cl(i.qty),min:cl(i.min),cat:catOf(i.cat)}})}
 function cleanLog(a){return (Array.isArray(a)?a:[]).filter(function(r){return r&&typeof r.id==="string"&&isFinite(r.t)&&isFinite(r.d)}).map(function(r){return {id:r.id,t:+r.t,d:+r.d}}).sort(function(a,b){return a.t-b.t})}
+function cleanWaste(a){return (Array.isArray(a)?a:[]).filter(function(r){return r&&typeof r.id==="string"&&r.t!=null&&r.e!=null&&r.s!=null&&r.g!=null&&isFinite(r.t)&&isFinite(r.e)&&isFinite(r.s)&&isFinite(r.g)&&+r.e>0&&+r.g>0}).map(function(r){return {id:r.id,t:+r.t,e:cl(r.e),s:cl(r.s),g:cl(r.g)}}).sort(function(a,b){return a.t-b.t}).slice(-5000)}
 var coll;try{coll=new Intl.Collator("fa",{numeric:true,sensitivity:"base"})}catch(e){coll={compare:function(x,y){return x<y?-1:x>y?1:0}}}
 function fixY(s){return String(s).replace(/ي/g,"ی").replace(/ك/g,"ک")}
 function sortList(a){return a.sort(function(x,y){return coll.compare(fixY(x.name),fixY(y.name))})}
@@ -124,6 +128,7 @@ var toastT;function toast(m){var t=document.getElementById("toast");t.textConten
 var q="";
 function norm(s){return String(s).toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c\u200f]/g,"")}
 function shown(){var k=norm(q);return k?items.filter(function(i){return norm(i.name).indexOf(k)!==-1}):items}
+function pruneWaste(){var ok=Object.create(null);items.forEach(function(i){ok[i.id]=1});wl=wl.filter(function(r){return ok[r.id]})}
 function pruneLog(){var ok=Object.create(null);items.forEach(function(i){ok[i.id]=1});log=log.filter(function(r){return ok[r.id]})}
 function find(id){return items.filter(function(i){return i.id===id})[0]}
 function jp(t){var o={};new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date(t)).forEach(function(p){o[p.type]=p.value});return {y:+o.year,m:+o.month,d:+o.day}}
@@ -144,11 +149,12 @@ function render(){
   setDate();
   var o=items.filter(function(i){return st(i)==="order"}).length,l=items.filter(function(i){return st(i)==="low"}).length;
   document.getElementById("stats").innerHTML='<div class="stat order"><b>'+fa(o)+'</b><span>باید سفارش بدی</span></div><div class="stat low"><b>'+fa(l)+'</b><span>رو به اتمام</span></div>';
-  document.getElementById("t1").className=tab==="stock"?"on":"";document.getElementById("t2").className=tab==="buy"?"on":"";document.getElementById("t3").className=tab==="use"?"on":"";document.getElementById("t4").className=tab==="stats"?"on":"";
-  var sb=tab==="stock"||tab==="buy"||tab==="use"||tab==="admin";document.getElementById("srch").style.display=sb?"":"none";document.getElementById("qx").hidden=!q;
+  document.getElementById("t1").className=tab==="stock"?"on":"";document.getElementById("t2").className=tab==="buy"?"on":"";document.getElementById("t3").className=tab==="use"?"on":"";document.getElementById("t4").className=tab==="stats"?"on":"";document.getElementById("t5").className=tab==="waste"?"on":"";
+  var sb=tab==="stock"||tab==="buy"||tab==="use"||tab==="admin"||tab==="waste";document.getElementById("srch").style.display=sb?"":"none";document.getElementById("qx").hidden=!q;
   if(tab!=="admin")pend=null;
   if(tab==="stats"){renderStats3();return}
   if(tab==="admin"){renderAdmin();return}
+  if(tab==="waste"){renderWaste();return}
   if(tab==="stock"){renderStock();return}
   if(tab==="buy"||tab==="use"){renderEntry();return}
 }
@@ -159,6 +165,29 @@ function renderStock(){
   else if(!list.length)h='<div class="empty">کالایی با این نام پیدا نشد.</div>';
   list.forEach(function(i){var s=st(i),u=esc(i.unit);
     h+='<div class="row '+s+'"><div class="top"><div class="name">'+esc(i.name)+'</div><span class="badge '+s+'">'+L[s]+'</span></div><div class="sg" style="grid-template-columns:1fr 1fr"><div><b>'+fa(i.qty)+' '+u+'</b><span>موجودی فعلی</span></div><div><b>'+fa(i.min)+' '+u+'</b><span>حداقل موجودی</span></div></div></div>'});
+  document.getElementById("app").innerHTML=h}
+function gv(i){var el=document.getElementById(i);return el?el.value:""}
+function fg(g){g=rd(g);return g>=1000?fa(rd(g/1000))+" کیلوگرم":fa(g)+" گرم"}
+function wOf(r){var w=r.e-r.s;return w>0?w:0}
+function lastW(id){for(var k=wl.length-1;k>=0;k--)if(wl[k].id===id)return wl[k];return null}
+function renderWaste(){
+  var cur=jp(Date.now()),h='<div class="meta" style="margin-bottom:10px">برای هر کالا بنویس چند پرس باید می‌داد، چند پرس دادی و هر پرس چند گرم بود. ضایعات = (باید می‌داد − دادی) × گرم هر پرس</div>';
+  var agg=Object.create(null),tot=0;
+  wl.forEach(function(r){var j=jp(r.t);if(j.y!==cur.y||j.m!==cur.m||!find(r.id))return;var w=wOf(r)*r.g;agg[r.id]=(agg[r.id]||0)+w;tot+=w});
+  var ks=Object.keys(agg).filter(function(k){return agg[k]>0}).sort(function(a,b){return agg[b]-agg[a]});
+  if(ks.length){h+='<div class="add" style="border-style:solid"><div class="name">ضایعات '+MN[cur.m-1]+' '+fn(cur.y)+'</div><div class="mv">';
+    ks.forEach(function(k){h+='<div><span>'+esc(find(k).name)+'</span><span class="out">'+fg(agg[k])+'</span></div>'});
+    h+='<div><b>جمع</b><b class="out">'+fg(tot)+'</b></div></div></div>'}
+  var list=shown();
+  if(!items.length)h+='<div class="empty">هنوز کالایی ثبت نشده. از دکمهٔ ⚙ کالا اضافه کن.</div>';
+  else if(!list.length)h+='<div class="empty">کالایی با این نام پیدا نشد.</div>';
+  list.forEach(function(i){var l=lastW(i.id),id=esc(i.id);
+    h+='<div class="row" style="border-inline-start-color:var(--line)"><div class="name">'+esc(i.name)+'</div><div class="edit" style="grid-template-columns:1fr 1fr 1fr"><div><label>باید می‌داد (پرس)</label><input id="we_'+id+'" inputmode="decimal" value="'+(l?fa(l.e).replace(/٬/g,""):"")+'"></div><div><label>دادم (پرس)</label><input id="ws_'+id+'" inputmode="decimal"></div><div><label>گرم هر پرس</label><input id="wg_'+id+'" inputmode="decimal" value="'+(l?fa(l.g).replace(/٬/g,""):"")+'"></div></div><button class="btn" style="width:100%;margin-top:10px" data-a="wst" data-id="'+id+'">محاسبه ضایعات</button>';
+    if(l){var w=l.e-l.s;
+      h+='<div class="meta" style="margin-top:10px">آخرین محاسبه ('+fd(l.t)+'): باید '+fa(l.e)+' پرس می‌داد، '+fa(l.s)+' پرس دادی، هر پرس '+fa(l.g)+' گرم</div>';
+      if(w>0)h+='<div class="sg"><div><b style="color:var(--brand)">'+fa(rd(w))+'</b><span>پرس ضایعات</span></div><div><b>'+fg(w*l.g)+'</b><span>وزن ضایعات</span></div><div><b>'+fa(rd(w/l.e*100))+'٪</b><span>از کل</span></div></div>';
+      else h+='<div class="meta" style="margin-top:6px;color:var(--ok)">ضایعاتی نیست'+(w<0?' (به اندازهٔ '+fa(rd(-w))+' پرس بیشتر از انتظار دادی)':'')+'</div>'}
+    h+='</div>'});
   document.getElementById("app").innerHTML=h}
 function renderEntry(){
   var buy=tab==="buy",h='<div class="meta" style="margin-bottom:10px">تاریخ ثبت: <b>'+fd(Date.now())+'</b> (خودکار از ساعت گوشی)</div>';
@@ -201,13 +230,14 @@ function renderStats3(){
   }
   document.getElementById("app").innerHTML=h}
 function unitSel(cur,at){var all=[],h='<select '+at+'>';UNITS.forEach(function(g){h+='<optgroup label="'+g[0]+'">';g[1].forEach(function(u){all.push(u);h+='<option'+(u===cur?' selected':'')+'>'+u+'</option>'});h+='</optgroup>'});if(cur&&all.indexOf(cur)<0)h+='<option selected>'+esc(cur)+'</option>';return h+'</select>'}
+function catSel(cur,at){var h='<select '+at+'><option value="">— مشخص نشده —</option>';CATS.forEach(function(c){h+='<option value="'+c+'"'+(c===cur?' selected':'')+'>'+c+'</option>'});return h+'</select>'}
 function renderAdmin(){
   var h='<div class="name" style="margin-bottom:8px">پنل مدیریت کالاها</div><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn ghost" id="back">بازگشت</button><button class="btn" id="addIn">+ کالای جدید</button></div>';
-  if(adding)h+='<div class="add"><div class="edit"><div><label>اسم کالا</label><input id="nn" maxlength="60"></div><div><label>واحد (وزن یا حجم)</label>'+unitSel("",'id="nu"')+'</div><div><label>موجودی فعلی</label><input id="nq" inputmode="decimal"></div><div><label>حداقل موجودی</label><input id="nm" inputmode="decimal"></div></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="saveNew">ذخیره</button><button class="btn ghost" id="cancelNew">انصراف</button></div></div>';
+  if(adding)h+='<div class="add"><div class="edit"><div><label>اسم کالا</label><input id="nn" maxlength="60"></div><div><label>واحد (وزن یا حجم)</label>'+unitSel("",'id="nu"')+'</div><div><label>موجودی فعلی</label><input id="nq" inputmode="decimal"></div><div><label>حداقل موجودی</label><input id="nm" inputmode="decimal"></div><div><label>مصرف برای</label>'+catSel("",'id="nc"')+'</div></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="saveNew">ذخیره</button><button class="btn ghost" id="cancelNew">انصراف</button></div></div>';
   var list=shown();
   if(!items.length)h+='<div class="empty">هنوز کالایی ثبت نشده.</div>';
   else if(!list.length)h+='<div class="empty">کالایی با این نام پیدا نشد.</div>';
-  list.forEach(function(i){h+='<div class="row" style="border-inline-start-color:var(--line)"><div class="edit" style="margin-top:0"><div><label>اسم</label><input maxlength="60" data-a="name" data-id="'+esc(i.id)+'" value="'+esc(i.name)+'"></div><div><label>واحد</label>'+unitSel(i.unit,'data-a="unit" data-id="'+esc(i.id)+'"')+'</div><div><label>حداقل موجودی</label><input data-a="min" data-id="'+esc(i.id)+'" inputmode="decimal" value="'+fa(i.min).replace(/٬/g,"")+'"></div><div style="align-self:end"><button class="btn del" style="width:100%" data-a="del" data-id="'+esc(i.id)+'">'+(delId===i.id?"مطمئنی؟ دوباره بزن":"حذف")+'</button></div></div></div>'});
+  list.forEach(function(i){h+='<div class="row" style="border-inline-start-color:var(--line)"><div class="edit" style="margin-top:0"><div><label>اسم</label><input maxlength="60" data-a="name" data-id="'+esc(i.id)+'" value="'+esc(i.name)+'"></div><div><label>واحد</label>'+unitSel(i.unit,'data-a="unit" data-id="'+esc(i.id)+'"')+'</div><div><label>حداقل موجودی</label><input data-a="min" data-id="'+esc(i.id)+'" inputmode="decimal" value="'+fa(i.min).replace(/٬/g,"")+'"></div><div><label>مصرف برای</label>'+catSel(i.cat,'data-a="cat" data-id="'+esc(i.id)+'"')+'</div><div style="grid-column:1/-1"><button class="btn del" style="width:100%" data-a="del" data-id="'+esc(i.id)+'">'+(delId===i.id?"مطمئنی؟ دوباره بزن":"حذف")+'</button></div></div></div>'});
   h+=importUI();
   document.getElementById("app").innerHTML=h}
 function importUI(){
@@ -245,9 +275,12 @@ async function exportXls(){
     var ws2=XLSX.utils.aoa_to_sheet(r2);ws2["!cols"]=[{wch:22},{wch:10},{wch:12},{wch:12},{wch:14},{wch:14},{wch:22}];ws2["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws2,"مصرف ماه");
     var r3=[["تاریخ","نام قلم","واحد","نوع","مقدار"]];log.slice().reverse().forEach(function(r){var it=find(r.id);if(it)r3.push([fd(r.t),it.name,it.unit,r.d>0?"ورود":"خروج",rd(Math.abs(r.d))])});
     var ws3=XLSX.utils.aoa_to_sheet(r3);ws3["!cols"]=[{wch:14},{wch:22},{wch:10},{wch:10},{wch:10}];ws3["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws3,"حرکات");
-    var r4=[["type","id","name","unit","qty","min","t","d"]];items.forEach(function(i){r4.push(["item",i.id,i.name,i.unit,i.qty,i.min,"",""])});log.forEach(function(r){r4.push(["log",r.id,"","","","",r.t,r.d])});
+    var r5=[["تاریخ","نام قلم","باید می‌داد (پرس)","دادم (پرس)","گرم هر پرس","ضایعات (پرس)","ضایعات (گرم)","درصد ضایعات"]];
+    wl.slice().reverse().forEach(function(r){var it=find(r.id);if(!it)return;var w=wOf(r);r5.push([fd(r.t),it.name,r.e,r.s,r.g,rd(w),rd(w*r.g),rd(w/r.e*100)])});
+    var ws5=XLSX.utils.aoa_to_sheet(r5);ws5["!cols"]=[{wch:14},{wch:22},{wch:16},{wch:14},{wch:12},{wch:14},{wch:14},{wch:12}];ws5["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws5,"ضایعات");
+    var r4=[["type","id","name","unit","qty","min","t","d","cat","exp","served","gram"]];items.forEach(function(i){r4.push(["item",i.id,i.name,i.unit,i.qty,i.min,"","",i.cat||""])});log.forEach(function(r){r4.push(["log",r.id,"","","","",r.t,r.d])});wl.forEach(function(r){r4.push(["waste",r.id,"","","","",r.t,"","",r.e,r.s,r.g])});
     var ws4=XLSX.utils.aoa_to_sheet(r4);ws4["!margins"]=PM;XLSX.utils.book_append_sheet(wb,ws4,"backup");
-    wb.Workbook.Names=[0,1,2].map(function(i){return {Name:"_xlnm.Print_Titles",Sheet:i,Ref:"'"+wb.SheetNames[i]+"'!$1:$1"}});
+    wb.Workbook.Names=[0,1,2,3].map(function(i){return {Name:"_xlnm.Print_Titles",Sheet:i,Ref:"'"+wb.SheetNames[i]+"'!$1:$1"}});
     var buf=await a4(XLSX.write(wb,{bookType:"xlsx",type:"array"}));
     var fname="stock-"+(function(j){return j.y+p2(j.m)+p2(j.d)})(jp(Date.now()))+".xlsx";
     var d=window.claude&&claude.use?await claude.use("downloads"):null;
@@ -262,24 +295,24 @@ function readFile(f){
   var r=new FileReader();
   r.onerror=function(){toast("فایل خونده نشد")};
   r.onload=function(){try{
-    var wb=XLSX.read(r.result,{type:"array",cellFormula:false,cellHTML:false,cellStyles:false,bookVBA:false}),bs=wb.Sheets.backup,its=[],lg=[],old=false;
-    if(bs){XLSX.utils.sheet_to_json(bs,{header:1}).slice(1).forEach(function(w){if(w[0]==="item")its.push({id:String(w[1]),name:String(w[2]),unit:String(w[3]),qty:w[4],min:w[5]});else if(w[0]==="log")lg.push({id:String(w[1]),t:w[6],d:w[7]})})}
+    var wb=XLSX.read(r.result,{type:"array",cellFormula:false,cellHTML:false,cellStyles:false,bookVBA:false}),bs=wb.Sheets.backup,its=[],lg=[],wz=[],old=false;
+    if(bs){XLSX.utils.sheet_to_json(bs,{header:1}).slice(1).forEach(function(w){if(w[0]==="item")its.push({id:String(w[1]),name:String(w[2]),unit:String(w[3]),qty:w[4],min:w[5],cat:w[8]});else if(w[0]==="log")lg.push({id:String(w[1]),t:w[6],d:w[7]});else if(w[0]==="waste")wz.push({id:String(w[1]),t:w[6],e:w[9],s:w[10],g:w[11]})})}
     else if(wb.Sheets["موجودی"]){old=true;XLSX.utils.sheet_to_json(wb.Sheets["موجودی"],{header:1}).slice(1).forEach(function(w,i){if(w[0])its.push({id:"i"+Date.now()+i,name:String(w[0]),unit:String(w[1]||""),qty:w[2],min:w[3]})})}
     its=cleanItems(its);var ids=Object.create(null);its.forEach(function(i){ids[i.id]=1});
-    lg=cleanLog(lg).filter(function(x){return ids[x.id]}).slice(-20000);
+    lg=cleanLog(lg).filter(function(x){return ids[x.id]}).slice(-20000);wz=cleanWaste(wz).filter(function(x){return ids[x.id]});
     if(!its.length){toast("اطلاعات قابل بازیابی توی فایل پیدا نشد");return}
-    pend={items:its,log:lg,old:old};render();
+    pend={items:its,log:lg,old:old,waste:wz};render();
   }catch(e){toast("فایل خونده نشد؛ فایل اکسلِ خود اپ رو انتخاب کن")}};
   r.readAsArrayBuffer(f)}
 // ===== ز) شروع برنامه =====
-var firstRun=read(KEY)===null,items=load(),log=cleanLog(firstRun&&read(LKEY)===null?SEED.log:read(LKEY));
+var firstRun=read(KEY)===null,items=load(),log=cleanLog(firstRun&&read(LKEY)===null?SEED.log:read(LKEY)),wl=cleanWaste(read(WKEY));
 if(firstRun){save();put(LKEY,JSON.stringify(log))}
 // ===== ح) رویدادها =====
-(function(){var n=log.length;pruneLog();if(log.length!==n)put(LKEY,JSON.stringify(log))})();
+(function(){var n=log.length,m=wl.length;pruneLog();if(log.length!==n)put(LKEY,JSON.stringify(log));pruneWaste();if(wl.length!==m)put(WKEY,JSON.stringify(wl))})();
 document.getElementById("app").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;var a=b.getAttribute("data-a"),id=b.getAttribute("data-id");
   if(b.id==="saveNew"){var n=document.getElementById("nn").value.trim();if(!n){toast("اسم قلم رو بنویس");return}
-    items.unshift({id:"n"+Date.now(),name:n.slice(0,60),unit:document.getElementById("nu").value.trim(),qty:num(document.getElementById("nq").value),min:num(document.getElementById("nm").value)});adding=false;q="";qi.value="";save();render();return}
+    items.unshift({id:"n"+Date.now(),name:n.slice(0,60),unit:document.getElementById("nu").value.trim(),qty:num(document.getElementById("nq").value),min:num(document.getElementById("nm").value),cat:catOf(document.getElementById("nc").value)});adding=false;q="";qi.value="";save();render();return}
   if(b.id==="cancelNew"){adding=false;render();return}
   if(b.id==="back"){go("stock");return}
   if(a==="ent"){var it0=find(id),inp=document.getElementById("e_"+id),v=num(inp?inp.value:0);if(!it0)return;if(v<=0){toast("مقدار رو وارد کن");return}
@@ -289,17 +322,24 @@ document.getElementById("app").addEventListener("click",function(e){
     it0.qty=rd(old+dd);
     if(!save()){it0.qty=old;render();return}
     addLog(id,dd);toast(dd>0?"خرید ثبت شد":"مصرف ثبت شد");render();return}
+  if(a==="wst"){var ex=num(gv("we_"+id)),sv=num(gv("ws_"+id)),gr=num(gv("wg_"+id));
+    if(ex<=0){toast("بنویس چند پرس باید می‌داد");return}
+    if(!gv("ws_"+id).trim()){toast("تعداد پرس داده‌شده رو بنویس");return}
+    if(gr<=0){toast("گرم هر پرس رو بنویس");return}
+    wl.push({id:id,t:Date.now(),e:ex,s:sv,g:gr});if(wl.length>5000)wl=wl.slice(-5000);
+    if(!put(WKEY,JSON.stringify(wl))){wl.pop();render();return}
+    toast("محاسبه شد");render();return}
   if(b.id==="xls"){exportXls();return}
   if(b.id==="impBtn"){var fi=document.getElementById("imp");if(fi)fi.click();return}
   if(b.id==="impNo"){pend=null;render();return}
-  if(b.id==="impOk"&&pend){items=pend.items;log=pend.log;pruneLog();pend=null;save();put(LKEY,JSON.stringify(log));toast("اطلاعات بازیابی شد");render();return}
+  if(b.id==="impOk"&&pend){items=pend.items;log=pend.log;pruneLog();if(pend.waste.length)wl=pend.waste;pruneWaste();put(WKEY,JSON.stringify(wl));pend=null;save();put(LKEY,JSON.stringify(log));toast("اطلاعات بازیابی شد");render();return}
   if(b.id==="ypv"||b.id==="ynx"){sy+=b.id==="ypv"?-1:1;sm=null;render();return}
   if(a==="mo"){sm=+b.getAttribute("data-m");render();return}
   if(b.id==="ybk"){sm=null;render();return}
   if(b.id==="clrStats"){if(clr){log=[];put(LKEY,"[]");clr=false}else clr=true;render();return}
   if(b.id==="addIn"){adding=true;render();var f=document.getElementById("nn");if(f)f.focus();return}
   var it=id?find(id):null;if(!it)return;
-  if(a==="del"){if(delId===id){items=items.filter(function(x){return x.id!==id});pruneLog();put(LKEY,JSON.stringify(log));delId=null}else{delId=id}}
+  if(a==="del"){if(delId===id){items=items.filter(function(x){return x.id!==id});pruneLog();put(LKEY,JSON.stringify(log));pruneWaste();put(WKEY,JSON.stringify(wl));delId=null}else{delId=id}}
   save();render();
 });
 document.getElementById("app").addEventListener("change",function(e){
@@ -308,6 +348,7 @@ document.getElementById("app").addEventListener("change",function(e){
   if(a==="min")it.min=num(el.value);
   if(a==="name"&&el.value.trim()){it.name=el.value.trim().slice(0,60);if(q&&norm(it.name).indexOf(norm(q))===-1){q="";qi.value=""}}
   if(a==="unit")it.unit=el.value.trim().slice(0,20);
+  if(a==="cat")it.cat=catOf(el.value);
   save();render();
 });
 var qi=document.getElementById("q");
@@ -319,6 +360,7 @@ document.getElementById("t1").onclick=function(){go("stock")};
 document.getElementById("t2").onclick=function(){go("buy")};
 document.getElementById("t3").onclick=function(){go("use")};
 document.getElementById("t4").onclick=function(){go("stats")};
+document.getElementById("t5").onclick=function(){go("waste")};
 document.getElementById("gear").onclick=function(){go(tab==="admin"?"stock":"admin")};
 document.addEventListener("visibilitychange",function(){if(!document.hidden)setDate()});
 render();
