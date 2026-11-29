@@ -29,6 +29,8 @@ header p{margin:0;color:var(--mut);font-size:13px}
 .stat.order{background:var(--brand);border-color:var(--brand);color:#fff7f4}
 .stat.order span{color:#fff7f4}
 .stat.low b{color:var(--warn)}
+button.stat{font:inherit;color:inherit;text-align:start;cursor:pointer;display:block;width:100%}
+.stat.on{box-shadow:0 0 0 3px var(--ink)}
 .srch{position:relative;margin-bottom:12px}
 .srch input{width:100%;height:44px;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;padding-inline-end:44px;-webkit-appearance:none;appearance:none}
 .srch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
@@ -104,7 +106,7 @@ var L={order:"سفارش بده",low:"رو به اتمام",ok:"کافیه"};
 var UNITS=[["وزن",["کیلوگرم","گرم"]],["حجم",["لیتر","میلی‌لیتر"]],["شمارشی",["عدد","بسته","جعبه","باکس","کیسه","گونی","کارتن","بطری"]]],delId=null;
 var clr=false,MN=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
 var sy=null,sm=null,swk="main",wo=0;
-var MKEY="cafe-stock-menu-v1",SKEY="cafe-stock-sales-v1",smode="sale",swo=0,mdel=null;
+var MKEY="cafe-stock-menu-v1",SKEY="cafe-stock-sales-v1",smode="sale",swo=0,mdel=null,sf=null;
 var pend=null;
 // ===== ب) ذخیره و بازیابی داده =====
 // داده‌های اولیه: فقط وقتی حافظهٔ مرورگر خالیه (اولین اجرا یا گوشی جدید) بارگذاری می‌شه
@@ -156,7 +158,7 @@ function calcStats(){
 function render(){
   setDate();
   var o=items.filter(function(i){return st(i)==="order"}).length,l=items.filter(function(i){return st(i)==="low"}).length;
-  document.getElementById("stats").innerHTML='<div class="stat order"><b>'+fa(o)+'</b><span>باید سفارش بدی</span></div><div class="stat low"><b>'+fa(l)+'</b><span>رو به اتمام</span></div>';
+  document.getElementById("stats").innerHTML='<button class="stat order'+(sf==="order"?" on":"")+'" data-s="order" aria-pressed="'+(sf==="order")+'"><b>'+fa(o)+'</b><span>باید سفارش بدی</span></button><button class="stat low'+(sf==="low"?" on":"")+'" data-s="low" aria-pressed="'+(sf==="low")+'"><b>'+fa(l)+'</b><span>رو به اتمام</span></button>';
   document.getElementById("t1").className=tab==="stock"?"on":"";document.getElementById("t2").className=tab==="buy"?"on":"";document.getElementById("t3").className=tab==="use"?"on":"";document.getElementById("t4").className=tab==="stats"?"on":"";document.getElementById("t5").className=tab==="waste"?"on":"";document.getElementById("t6").className=tab==="sales"?"on":"";
   var sb=tab==="stock"||tab==="buy"||tab==="use"||tab==="admin"||tab==="waste"||(tab==="sales"&&smode!=="rep");document.getElementById("srch").style.display=sb?"":"none";document.getElementById("qx").hidden=!q;
   if(tab!=="admin")pend=null;
@@ -169,9 +171,10 @@ function render(){
 }
 function renderStock(){
   var h="";
-  var list=shown();
+  var list=shown().filter(function(i){return !sf||st(i)===sf});
+  if(sf)h='<div class="add" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;border-style:solid"><b>فقط «'+(sf==="order"?"باید سفارش بدی":"رو به اتمام")+'» ('+fa(items.filter(function(i){return st(i)===sf}).length)+' مورد)</b><button class="btn ghost" data-a="sfx" style="padding:6px 12px;white-space:nowrap;flex:none">نمایش همه ✕</button></div>';
   if(!items.length)h='<div class="empty">هنوز کالایی ثبت نشده. از دکمهٔ ⚙ کالا اضافه کن.</div>';
-  else if(!list.length)h='<div class="empty">کالایی با این نام پیدا نشد.</div>';
+  else if(!list.length)h+='<div class="empty">'+(sf?"کالایی در این گروه نیست.":"کالایی با این نام پیدا نشد.")+'</div>';
   list.forEach(function(i){var s=st(i),u=esc(i.unit);
     h+='<div class="row '+s+'"><div class="top"><div class="name">'+esc(i.name)+'</div><span class="badge '+s+'">'+L[s]+'</span></div><div class="sg" style="grid-template-columns:1fr 1fr"><div><b>'+fa(i.qty)+' '+u+'</b><span>موجودی فعلی</span></div><div><b>'+fa(i.min)+' '+u+'</b><span>حداقل موجودی</span></div></div></div>'});
   document.getElementById("app").innerHTML=h}
@@ -444,6 +447,7 @@ if(firstRun){save();put(LKEY,JSON.stringify(log))}
 (function(){var n=JSON.stringify(menu);pruneMenu();if(JSON.stringify(menu)!==n)put(MKEY,JSON.stringify(menu));var c=sales.length;pruneSales();if(sales.length!==c)put(SKEY,JSON.stringify(sales))})();
 document.getElementById("app").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;var a=b.getAttribute("data-a"),id=b.getAttribute("data-id");
+  if(a==="sfx"){sf=null;render();return}
   if(a==="sm"){smode=b.getAttribute("data-v");mdel=null;render();return}
   if(a==="sw"){swo=Math.min(0,swo+(+b.getAttribute("data-d")));render();return}
   if(b.id==="addMenu"){var mn0=(gv("mnn")||"").trim();if(!mn0){toast("اسم رو بنویس");return}
@@ -509,11 +513,12 @@ document.getElementById("app").addEventListener("change",function(e){
   if(a==="gram"){it.g=num(el.value);save();if(tab==="admin")render();return}
   save();render();
 });
+document.getElementById("stats").addEventListener("click",function(e){var c=e.target.closest("[data-s]");if(!c)return;var k=c.getAttribute("data-s"),same=tab==="stock"&&sf===k;go("stock");sf=same?null:k;render()});
 var qi=document.getElementById("q");
 qi.addEventListener("input",function(){q=qi.value;render()});
 qi.addEventListener("keydown",function(e){if(e.key==="Enter")qi.blur()});
 document.getElementById("qx").addEventListener("click",function(){q="";qi.value="";render();qi.focus()});
-function go(t){tab=t;adding=false;clr=false;delId=null;mdel=null;sm=null;if(t==="stats"){sy=null;swk="main";wo=0}if(t==="sales")swo=0;render()}
+function go(t){tab=t;sf=null;adding=false;clr=false;delId=null;mdel=null;sm=null;if(t==="stats"){sy=null;swk="main";wo=0}if(t==="sales")swo=0;render()}
 document.getElementById("t1").onclick=function(){go("stock")};
 document.getElementById("t2").onclick=function(){go("buy")};
 document.getElementById("t3").onclick=function(){go("use")};
